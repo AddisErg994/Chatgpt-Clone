@@ -5,7 +5,7 @@ import db from './db/db.config.js';
 import mainRouter from './src/api/main.routes.js';
 import {errorHandler} from './src/middleware/error.handler.js';
 const app = express();
-const port = 3777;
+const PORT = process.env.PORT || 3777;
 app.use(cors());
 
 app.use(express.json());
@@ -20,8 +20,8 @@ async function startServer() {
     console.log('Database connected successfully');
     connection.release();
 
-    app.listen(port, () => {
-      console.log(`Server is running on http://localhost:${port}`);
+    app.listen(PORT, () => {
+      console.log(`Server is running on http://localhost:${PORT}`);
     });
   } catch (error) {
     console.error('Error starting server:', error);
