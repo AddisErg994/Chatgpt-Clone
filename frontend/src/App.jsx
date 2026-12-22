@@ -6,7 +6,7 @@ import MessageList from './components/MessageList/MessageList';
 import ChatInput from './components/ChatInput/ChatInput';
 import './App.css';
 
-const API_BASE_URL = 'http://localhost:3777/api';
+const API_BASE_URL = import.meta.env.VITE_API_URL;
 
 function App() {
   const [conversations, setConversations] = useState([]);
@@ -16,9 +16,7 @@ function App() {
   const fetchConversations = async () => {
 
     try {
-        const { data } = await axios.get(
-          `http://localhost:3777/api/chat/conversation`,
-        );
+        const { data } = await axios.get(`${API_BASE_URL}/chat/conversation`);
         setConversations(data.data);
     } catch (error) {
       console.error("Error fetching conversations:", error.message);
@@ -51,12 +49,9 @@ function App() {
       setConversations((prev) => [...prev, tempUserMessage]);
       setIsLoading(true);
     try {
-      const { data } = await axios.post(
-        `http://localhost:3777/api/chat/conversation`,
-        {
-          question: question.trim(),
-        },
-      );
+      const { data } = await axios.post(`${API_BASE_URL}/chat/conversation`, {
+        question: question.trim(),
+      });
 
       setConversations((prev) => [...prev, data?.data?.assistantConversation]);
       console.log(data.data);
