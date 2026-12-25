@@ -1,114 +1,107 @@
-import { useState, useEffect, useRef } from 'react';
-import axios from 'axios';
-import Sidebar from './components/Sidebar/Sidebar';
-import ChatHeader from './components/ChatHeader/ChatHeader';
-import MessageList from './components/MessageList/MessageList';
-import ChatInput from './components/ChatInput/ChatInput';
-import './App.css';
+import { useState, useEffect, useRef } from "react";
+import axios from "axios";
+
+import Sidebar from "./components/Sidebar/Sidebar";
+import ChatHeader from "./components/ChatHeader/ChatHeader";
+import MessageList from "./components/MessageList/MessageList";
+import ChatInput from "./components/ChatInput/ChatInput";
+
+import "./App.css";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
+
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
 
 function App() {
   const [conversations, setConversations] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
+
   const messagesEndRef = useRef(null);
 
+  // Fetch existing conversations
   const fetchConversations = async () => {
-
     try {
-        const { data } = await axios.get(`${API_BASE_URL}/chat/conversation`);
-        setConversations(data.data);
+      const { data } = await api.get("/chat/conversation");
+
+      setConversations(data.data || []);
     } catch (error) {
-      console.error("Error fetching conversations:", error.message);
+      console.error(
+        "Error fetching conversations:",
+        error.response?.data || error.message,
+      );
     }
-        
-  }
-  
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  useEffect(() => {
-    scrollToBottom();
-  }, [conversations, isLoading]);
+  // Scroll to the latest message
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({
+      behavior: "smooth",
+    });
+  };
 
   useEffect(() => {
     fetchConversations();
   }, []);
 
-  const handleSendMessage = async question => {
-    if (!question.trim()) return;
+  useEffect(() => {
+    scrollToBottom();
+  }, [conversations, isLoading]);
 
-    // Optimistically add user message
-      const tempUserMessage = {
-        id: Date.now(),
-        role: 'user',
-        content: question,
-      };
+  // Send a message
+  const handleSendMessage = async (question) => {
+    if (!question.trim() || isLoading) return;
 
-      setConversations((prev) => [...prev, tempUserMessage]);
-      setIsLoading(true);
+    const tempUserMessage = {
+      id: Date.now(),
+      role: "user",
+      content: question.trim(),
+    };
+
+    setConversations((prev) => [...prev, tempUserMessage]);
+
+    setIsLoading(true);
+
     try {
-      const { data } = await axios.post(`${API_BASE_URL}/chat/conversation`, {
+      const { data } = await api.post("/chat/conversation", {
         question: question.trim(),
       });
 
-      setConversations((prev) => [...prev, data?.data?.assistantConversation]);
-      console.log(data.data);
+      const assistantMessage = data?.data?.assistantConversation;
+
+      if (assistantMessage) {
+        setConversations((prev) => [...prev, assistantMessage]);
+      }
     } catch (error) {
-      console.error("Error posting conversation:", error.message);
+      console.error(
+        "Error posting conversation:",
+        error.response?.data || error.message,
+      );
+
+      setConversations((prev) => [
+        ...prev,
+        {
+          id: Date.now() + 1,
+          role: "assistant",
+          content:
+            error.response?.data?.message ||
+            "Sorry, something went wrong. Please try again.",
+        },
+      ]);
     } finally {
       setIsLoading(false);
     }
-  }
-  // const handleSendMessage = async question => {
-  //   // Optimistically add user message
-  //   const tempUserMessage = {
-  //     id: Date.now(),
-  //     role: 'user',
-  //     content: question,
-  //   };
-  //   setConversations(prev => [...prev, tempUserMessage]);
-  //   setIsLoading(true);
-
-  //   try {
-  //     const response = await axios.post(`${API_BASE_URL}/chat/conversation`, {
-  //       question,
-  //     });
-  //     if (response.data.success) {
-  //       const { userConversation, assistantConversation } = response.data.data;
-  //       // Replace temp message with real ones
-  //       setConversations(prev => {
-  //         const filtered = prev.filter(msg => msg.id !== tempUserMessage.id);
-  //         return [...filtered, userConversation, assistantConversation];
-  //       });
-  //     }
-  //   } catch (error) {
-  //     console.error('Error posting conversation:', error);
-
-  //     // Extract error message from backend response or use a realistic fallback
-  //     const errorMessage =
-  //       error.response?.data?.message ||
-  //       'There was an error generating a response.';
-
-  //     // Add error message to chat
-  //     const errorConversation = {
-  //       id: Date.now() + 1,
-  //       role: 'assistant',
-  //       content: errorMessage,
-  //     };
-
-  //     setConversations(prev => [...prev, errorConversation]);
-  //   } finally {
-  //     setIsLoading(false);
-  //   }
-  // };
+  };
 
   return (
-    <div className='app'>
+    <div className="app">
       <Sidebar />
 
-      <main className='chat'>
+      <main className="chat">
         <ChatHeader />
 
         <MessageList
